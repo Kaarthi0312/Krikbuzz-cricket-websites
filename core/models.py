@@ -39,3 +39,16 @@ class Ball(models.Model):
     class Meta:
         ordering = ["seq"]
         constraints = [models.UniqueConstraint(fields=["match", "seq"], name="uniq_match_seq")]
+
+class Prediction(models.Model):
+    match = models.ForeignKey(Match, on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    cycle = models.PositiveIntegerField()
+    innings = models.PositiveSmallIntegerField()
+    over = models.PositiveSmallIntegerField()
+    bucket = models.CharField(max_length=4)
+    points = models.PositiveSmallIntegerField(null=True)  # null until scored
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=["match", "user", "cycle", "innings", "over"], name="uniq_prediction")]

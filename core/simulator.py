@@ -6,10 +6,10 @@ from channels.db import database_sync_to_async
 from channels.layers import get_channel_layer
 from django.db import transaction
 
-from .models import Ball, Match
-from .scoring import is_legal, summarise
+from .models import Ball, Match, Prediction
+from .scoring import is_legal, points_for, summarise
 
-OVERS, WICKETS, DELAY = 5, 10, 2.5
+OVERS, WICKETS, DELAY = 20, 10, 2.5
 FIELDS = ["seq", "cycle", "innings", "over", "runs", "extra", "wicket", "batter", "bowler"]
 TEAMS = {
     1: [f"Lions {n}" for n in range(1, 12)],
@@ -34,6 +34,18 @@ def next_position(balls, last):
         return last.cycle, 2, []
     return last.cycle + 1, 1, []  # loop forever
 
+def score_over(ball, balls):
+    this_over = [b for b in balls if b["over"] == ball.over]
+    all_out = sum(b["wicket"] for b in balls) >= WICKETS
+    if sum(map(is_legal, this_over)) < 6 and not all_out:
+        return
+    runs = sum(b["runs"] for b in this_over)
+    pending = list(Prediction.objects.filter(
+        match_id=ball.match_id, cycle=ball.cycle, innings=ball.innings, over=ball.over))
+    for p in pending:
+        p.points = points_for(p.bucket, runs)
+    Prediction.objects.bulk_update(pending, ["points"])
+
 @transaction.atomic
 def bowl(match_id="demo"):
     Match.objects.get_or_create(id=match_id, defaults={"title": "Lions v Tigers"})
@@ -56,7 +68,9 @@ def bowl(match_id="demo"):
         batter=bat[min(wickets, 10)],  # simplified: no strike rotation
         bowler=bowl_side[6 + (legal // 6) % 5],
     )
-    return message(ball, balls + [{f: getattr(ball, f) for f in FIELDS}])
+    balls = balls + [{f: getattr(ball, f) for f in FIELDS}]
+    score_over(ball, balls)
+    return message(ball, balls)
 
 async def bowl_and_send(match_id="demo"):
     data = await database_sync_to_async(bowl)(match_id)
