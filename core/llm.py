@@ -5,7 +5,7 @@ import requests
 
 def ask_llm(system, user, timeout=4):
     """Return the model's reply, or None if it is not configured or fails."""
-    url, key, model = (os.environ.get(k) for k in ("LLM_URL", "LLM_API_KEY", "LLM_MODEL"))
+    url, key, model = (os.environ.get(k) for k in ("https://api.groq.com/openai/v1/chat/completions", "LLM_API_KEY", "LLM_MODEL"))
     if not (url and key and model):
         return None
     try:
