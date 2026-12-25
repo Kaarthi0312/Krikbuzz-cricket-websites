@@ -31,3 +31,6 @@ class MatchConsumer(AsyncJsonWebsocketConsumer):
 
     async def ball(self, event):
         await self.send_ball(event["data"])
+
+    async def chat_message(self, event):
+        await self.send_json(event["data"])

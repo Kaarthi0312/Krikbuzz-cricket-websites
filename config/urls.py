@@ -15,7 +15,7 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.urls import path
-from core import match_views, predictions, views
+from core import chat,match_views, predictions, views
 
 urlpatterns = [
     path("api/health", views.health),
@@ -26,4 +26,5 @@ urlpatterns = [
     path("api/matches/<slug:match_id>/simulate", match_views.simulate),
     path("api/matches/<slug:match_id>/predictions", predictions.predict),
     path("api/matches/<slug:match_id>/leaderboard", predictions.leaderboard),
+    path("api/matches/<slug:match_id>/chat", chat.chat),
 ]

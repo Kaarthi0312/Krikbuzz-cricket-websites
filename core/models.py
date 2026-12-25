@@ -52,3 +52,10 @@ class Prediction(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(
             fields=["match", "user", "cycle", "innings", "over"], name="uniq_prediction")]
+
+class ChatMessage(models.Model):
+    match = models.ForeignKey(Match, on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    text = models.CharField(max_length=300)
+    visible = models.BooleanField(default=False)  # True once moderation passes
+    created = models.DateTimeField(auto_now_add=True)
