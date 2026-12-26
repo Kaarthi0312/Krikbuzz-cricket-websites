@@ -35,6 +35,7 @@ class Ball(models.Model):
     wicket = models.BooleanField(default=False)
     batter = models.CharField(max_length=60)
     bowler = models.CharField(max_length=60)
+    commentary = models.CharField(max_length=200, blank=True)
 
     class Meta:
         ordering = ["seq"]

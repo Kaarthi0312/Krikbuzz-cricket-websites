@@ -10,7 +10,7 @@ from .models import Ball, Match, Prediction
 from .scoring import is_legal, points_for, summarise
 
 OVERS, WICKETS, DELAY = 20, 10, 2.5
-FIELDS = ["seq", "cycle", "innings", "over", "runs", "extra", "wicket", "batter", "bowler"]
+FIELDS = ["seq", "cycle", "innings", "over", "runs", "extra", "wicket", "batter", "bowler", "commentary"]
 TEAMS = {
     1: [f"Lions {n}" for n in range(1, 12)],
     2: [f"Tigers {n}" for n in range(1, 12)],
@@ -75,6 +75,8 @@ def bowl(match_id="demo"):
 async def bowl_and_send(match_id="demo"):
     data = await database_sync_to_async(bowl)(match_id)
     await get_channel_layer().group_send(f"match_{match_id}", {"type": "ball", "data": data})
+    from .ai import start_commentary
+    start_commentary(match_id, data)  # runs after the ball is sent
     return data
 
 async def run_forever():
