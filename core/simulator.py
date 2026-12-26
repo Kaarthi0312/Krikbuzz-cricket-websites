@@ -12,30 +12,43 @@ from .teams import players, teams_for
 
 OVERS, WICKETS, DELAY = 20, 10, 2.5
 FIELDS = ["seq", "cycle", "innings", "over", "runs", "extra", "wicket", "batter", "bowler", "commentary"]
-def message(ball, innings_balls):
+def message(ball, innings_balls, target=None):
     data = {f: getattr(ball, f) for f in FIELDS}
     teams = teams_for(ball.cycle)
-    return {"type": "ball", **data, "batting": teams[ball.innings - 1],
-            "bowling": teams[2 - ball.innings], "score": summarise(innings_balls)}
+    score = summarise(innings_balls)
+    chase = None
+    if ball.innings == 2 and target:
+        chase = {"target": target, "need": max(0, target - score["runs"]),
+                 "balls_left": OVERS * 6 - sum(map(is_legal, innings_balls))}
+    return {"type": "ball", **data, "chase": chase, "batting": teams[ball.innings - 1],
+            "bowling": teams[2 - ball.innings], "score": score}
 
 def innings_of(match_id, cycle, innings):
     return list(Ball.objects.filter(match_id=match_id, cycle=cycle, innings=innings).values(*FIELDS))
+
+def target_for(match_id, cycle):
+    """Runs the second side needs to win."""
+    return summarise(innings_of(match_id, cycle, 1))["runs"] + 1
+
+def innings_done(balls, target=None):
+    return (sum(map(is_legal, balls)) >= OVERS * 6
+            or sum(b["wicket"] for b in balls) >= WICKETS
+            or (target is not None and summarise(balls)["runs"] >= target))
 
 def next_position(balls, last):
     """Return (cycle, innings, balls already bowled in that innings)."""
     if not last:
         return 1, 1, []
-    done = sum(map(is_legal, balls)) >= OVERS * 6 or sum(b["wicket"] for b in balls) >= WICKETS
-    if not done:
+    target = target_for(last.match_id, last.cycle) if last.innings == 2 else None
+    if not innings_done(balls, target):
         return last.cycle, last.innings, balls
     if last.innings == 1:
         return last.cycle, 2, []
     return last.cycle + 1, 1, []  # loop forever
 
-def score_over(ball, balls):
+def score_over(ball, balls, target=None):
     this_over = [b for b in balls if b["over"] == ball.over]
-    all_out = sum(b["wicket"] for b in balls) >= WICKETS
-    if sum(map(is_legal, this_over)) < 6 and not all_out:
+    if sum(map(is_legal, this_over)) < 6 and not innings_done(balls, target):
         return
     runs = sum(b["runs"] for b in this_over)
     pending = list(Prediction.objects.filter(
@@ -69,8 +82,9 @@ def bowl(match_id="demo"):
         bowler=bowl_side[6 + (legal // 6) % 5],
     )
     balls = balls + [{f: getattr(ball, f) for f in FIELDS}]
-    score_over(ball, balls)
-    return message(ball, balls)
+    target = target_for(match_id, cycle) if innings == 2 else None
+    score_over(ball, balls, target)
+    return message(ball, balls, target)
 
 async def bowl_and_send(match_id="demo"):
     data = await database_sync_to_async(bowl)(match_id)

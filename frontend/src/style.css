@@ -16,3 +16,7 @@ button[aria-pressed="true"] { background: #0a7d4b; color: white; }
 label { display: block; margin-bottom: .5rem; }
 input { display: block; width: 100%; box-sizing: border-box; }
 :focus-visible { outline: 3px solid #e8a100; }
+table { width: 100%; border-collapse: collapse; margin: .5rem 0; }
+caption { text-align: left; font-weight: 700; }
+th, td { text-align: right; padding: .25rem; border-bottom: 1px solid #8884; }
+th:first-child, td:first-child { text-align: left; }

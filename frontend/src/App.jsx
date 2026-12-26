@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { useMatch } from "./useMatch";
+import History from "./History";
 
 const readSession = () => { try { return JSON.parse(localStorage.getItem("session")); } catch { return null; } };
 
@@ -21,19 +22,23 @@ export default function App() {
       <section className="card" aria-label="Scoreboard">
         {last ? (
           <>
-          <p>{last.batting} v {last.bowling}</p>
+            <p>{last.batting} v {last.bowling}</p>
             <p className="score">{last.score.runs}/{last.score.wickets}</p>
             <p>Innings {last.innings} · {last.score.overs} overs · RR {last.score.run_rate}</p>
+            {last.chase && (
+              <p><strong>{last.chase.need ? `Need ${last.chase.need} runs from ${last.chase.balls_left} balls` : "Target reached"}</strong> (target {last.chase.target})</p>
+            )}
           </>
         ) : <p>Waiting for the first ball…</p>}
       </section>
       <nav>
-        {["Feed", "Predict", "Chat", "Ask"].map((t) => (
+        {["Feed", "Predict", "Chat", "Ask", "History"].map((t) => (
           <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>
         ))}
       </nav>
       {tab === "Feed" && <Feed balls={balls} />}
-      {tab !== "Feed" && !session && <Login onDone={save} />}
+      {tab === "History" && <History />}
+      {!["Feed", "History"].includes(tab) && !session && <Login onDone={save} />}
       {tab === "Predict" && session && <Predict last={last} token={session.token} />}
       {tab === "Chat" && session && <Chat messages={chat} token={session.token} />}
       {tab === "Ask" && session && <Ask token={session.token} />}
@@ -89,7 +94,9 @@ function Login({ onDone }) {
 
 function nextOver(last) {
   if (!last) return { innings: 1, over: 1 };
-  const ended = last.score.wickets >= 10 || last.over >= 20;
+  const ended = last.score.wickets >= 10 || last.chase?.need === 0 || last.chase?.balls_left === 0
+    || (last.innings === 1 && last.score.overs === "20.0");
+  if (!ended && last.over >= 20) return { innings: last.innings, over: 20 };
   return ended ? { innings: 3 - last.innings, over: 1 } : { innings: last.innings, over: last.over + 1 };
 }
 

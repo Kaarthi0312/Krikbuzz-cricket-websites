@@ -1,4 +1,5 @@
 from .models import Ball
+from .scoring import summarise
 from .simulator import FIELDS, message
 
 def balls_since(match_id, since):
@@ -12,5 +13,7 @@ def balls_since(match_id, since):
         so_far = history.setdefault((b.cycle, b.innings), [])
         so_far.append({f: getattr(b, f) for f in FIELDS})
         if b.seq > since:
-            out.append(message(b, so_far))
+            first = history.get((b.cycle, 1))
+            target = summarise(first)["runs"] + 1 if b.innings == 2 and first else None
+            out.append(message(b, so_far, target))
     return out
