@@ -1,0 +1,18 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0; }
+main { max-width: 32rem; margin: auto; padding: 1rem; }
+header, nav { display: flex; gap: .5rem; align-items: center; }
+h1 { font-size: 1.3rem; margin-right: auto; }
+h2 { font-size: 1.1rem; }
+ul { list-style: none; padding: 0; }
+li { margin-bottom: .5rem; overflow-wrap: anywhere; }
+.card { border: 1px solid #8886; border-radius: .75rem; padding: .75rem; margin-bottom: .75rem; }
+.card p { margin: .25rem 0; }
+.score { font-size: 3rem; font-weight: 700; }
+button, input { font: inherit; padding: .6rem .8rem; border-radius: .5rem; border: 1px solid #888; }
+button { margin: .25rem .25rem 0 0; cursor: pointer; }
+nav button { flex: 1; }
+button[aria-pressed="true"] { background: #0a7d4b; color: white; }
+label { display: block; margin-bottom: .5rem; }
+input { display: block; width: 100%; box-sizing: border-box; }
+:focus-visible { outline: 3px solid #e8a100; }

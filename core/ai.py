@@ -11,8 +11,14 @@ from rest_framework.response import Response
 from .llm import ask_llm
 from .models import Ball
 
+import os
+import time
+
 # ---- Commentary: never blocks the feed ----
 tasks, busy = set(), asyncio.Lock()
+
+next_call = 0.0
+INTERVAL = float(os.environ.get("COMMENTARY_INTERVAL", "10"))
 
 def template(b):
     if b["wicket"]:
@@ -33,16 +39,21 @@ def write_line(b):
     return template(b)
 
 async def comment(match_id, ball):
-    if busy.locked():  # LLM still working on an earlier ball
-        text = template(ball)
+    global next_call
+    if busy.locked() or time.monotonic() < next_call:
+        text = template(ball)  # saves quota
     else:
         async with busy:
+            next_call = time.monotonic() + INTERVAL
             text = await asyncio.to_thread(write_line, ball)
     try:
         await database_sync_to_async(
             Ball.objects.filter(match_id=match_id, seq=ball["seq"]).update)(commentary=text)
         await get_channel_layer().group_send(f"match_{match_id}", {
             "type": "chat.message", "data": {"type": "commentary", "seq": ball["seq"], "text": text}})
+    except RuntimeError as e:
+        if "after shutdown" not in str(e):
+            logging.exception("commentary failed")
     except Exception:
         logging.exception("commentary failed")
 

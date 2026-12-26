@@ -1,4 +1,5 @@
 from asgiref.sync import async_to_sync
+from django.db.models import Max
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, BasePermission
 from rest_framework.response import Response
@@ -14,7 +15,8 @@ class IsAdmin(BasePermission):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def matches(request):
-    return Response({"matches": list(Match.objects.values("id", "title"))})
+    rows = Match.objects.annotate(last_seq=Max("ball__seq")).values("id", "title", "last_seq")
+    return Response({"matches": list(rows)})
 
 @api_view(["GET"])
 @permission_classes([AllowAny])
