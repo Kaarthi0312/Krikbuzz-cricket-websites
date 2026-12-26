@@ -8,17 +8,15 @@ from django.db import transaction
 
 from .models import Ball, Match, Prediction
 from .scoring import is_legal, points_for, summarise
+from .teams import players, teams_for
 
 OVERS, WICKETS, DELAY = 20, 10, 2.5
 FIELDS = ["seq", "cycle", "innings", "over", "runs", "extra", "wicket", "batter", "bowler", "commentary"]
-TEAMS = {
-    1: [f"Lions {n}" for n in range(1, 12)],
-    2: [f"Tigers {n}" for n in range(1, 12)],
-}
-
 def message(ball, innings_balls):
     data = {f: getattr(ball, f) for f in FIELDS}
-    return {"type": "ball", **data, "score": summarise(innings_balls)}
+    teams = teams_for(ball.cycle)
+    return {"type": "ball", **data, "batting": teams[ball.innings - 1],
+            "bowling": teams[2 - ball.innings], "score": summarise(innings_balls)}
 
 def innings_of(match_id, cycle, innings):
     return list(Ball.objects.filter(match_id=match_id, cycle=cycle, innings=innings).values(*FIELDS))
@@ -59,8 +57,10 @@ def bowl(match_id="demo"):
     extra = random.choices(["", "wide", "noball"], [94, 4, 2])[0]
     wicket = not extra and random.random() < 0.06
     runs = 1 if extra else 0 if wicket else random.choices([0, 1, 2, 3, 4, 6], [35, 35, 12, 2, 11, 5])[0]
-    bat = TEAMS[innings]
-    bowl_side = TEAMS[3 - innings]
+    teams = teams_for(cycle)
+    bat = players(teams[innings - 1])
+    bowl_side = players(teams[2 - innings])
+    Match.objects.filter(id=match_id).update(title=f"{teams[0]} v {teams[1]}")
 
     ball = Ball.objects.create(
         match_id=match_id, seq=last.seq + 1 if last else 1, cycle=cycle, innings=innings,

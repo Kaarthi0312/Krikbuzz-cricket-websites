@@ -21,6 +21,7 @@ export default function App() {
       <section className="card" aria-label="Scoreboard">
         {last ? (
           <>
+          <p>{last.batting} v {last.bowling}</p>
             <p className="score">{last.score.runs}/{last.score.wickets}</p>
             <p>Innings {last.innings} · {last.score.overs} overs · RR {last.score.run_rate}</p>
           </>
