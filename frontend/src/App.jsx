@@ -18,7 +18,7 @@ export default function App() {
       <header>
         <span className="logo" aria-hidden="true">🏏</span>
         <h1>Krikbuzz Live<small>match: demo</small></h1>
-        <span role="status" className={status === "live" ? "pill" : "pill off"}>{status}{status === "live" && last ? ` · #${last.seq}` : ""}</span>
+        <span role="status" className={status === "live" ? "pill" : "pill off"}>{status}</span>
         <button className="chip" onClick={() => setTab("History")}>History</button>
         {session && <button className="chip" onClick={() => save(null)}>Log out</button>}
       </header>
