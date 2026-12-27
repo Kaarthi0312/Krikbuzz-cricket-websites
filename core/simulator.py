@@ -75,6 +75,9 @@ def bowl(match_id="demo"):
     bowl_side = players(teams[2 - innings])
     Match.objects.filter(id=match_id).update(title=f"{teams[0]} v {teams[1]}")
 
+    # Keep only the last 3 matches so replays stay small.
+    Ball.objects.filter(match_id=match_id, cycle__lt=cycle - 2).delete()
+
     ball = Ball.objects.create(
         match_id=match_id, seq=last.seq + 1 if last else 1, cycle=cycle, innings=innings,
         over=legal // 6 + 1, runs=runs, extra=extra, wicket=wicket,
